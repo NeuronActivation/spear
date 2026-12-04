@@ -379,6 +379,7 @@ void Renderer::recordLighting(VkCommandBuffer commandBuffer, uint32_t imageIndex
     const auto extent = m_swapchain.getExtent();
     LightingFrame lighting = buildLightingFrame(getLights(), m_camera,
                                                 glm::vec2(extent.width, extent.height), API::Vulkan);
+    lighting.uniform.viewport.z = m_saturation;
     lighting.uniform.shadowParams.y = 1.0f / static_cast<float>(kShadowSize);
 
     auto& frame = m_sunFrames[imageIndex];
