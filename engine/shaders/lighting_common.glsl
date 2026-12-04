@@ -39,6 +39,15 @@ layout(binding = 1) uniform sampler2DShadow sunShadowMap;
 layout(binding = 2) uniform samplerCubeShadow pointShadowMaps[SPEAR_MAX_POINT_SHADOWS];
 #endif
 
+#ifdef SPEAR_VULKAN
+#include "saturation.glsl"
+
+vec3 spearSceneSaturation(vec3 color)
+{
+    return spearSaturation(color, lighting.viewport.z);
+}
+#endif
+
 // World position reconstructed from the depth buffer, so no vertex shader changes are needed.
 vec3 spearWorldPosition()
 {

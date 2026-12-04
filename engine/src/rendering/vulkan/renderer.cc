@@ -73,6 +73,11 @@ void Renderer::render()
     drawFrame();
 }
 
+void Renderer::setSaturation(float saturation)
+{
+    m_saturation = std::clamp(saturation, 0.0f, 1.0f);
+}
+
 void Renderer::drawFrame()
 {
     auto* device = m_deviceManager.getDevice();
@@ -182,7 +187,10 @@ void Renderer::drawFrame()
     if (hasBackgroundColor())
     {
         auto bg_color = BaseRenderer::getBackgroundColor().value();
-        clearValues[0].color = {{bg_color.r, bg_color.g, bg_color.b, bg_color.a}};
+        const glm::vec3 rgb(bg_color.r, bg_color.g, bg_color.b);
+        const float grayscale = glm::dot(rgb, glm::vec3(0.2126f, 0.7152f, 0.0722f));
+        const auto color = glm::mix(glm::vec3(grayscale), rgb, m_saturation);
+        clearValues[0].color = {{color.r, color.g, color.b, bg_color.a}};
     }
     else
     {
@@ -227,6 +235,8 @@ void Renderer::drawFrame()
         g_frameContext.commandBuffer = commandBuffer;
         g_frameContext.uiPipeline = m_pipelineManager.getUIPipeline();
         g_frameContext.uiPipelineLayout = m_pipelineManager.getUIPipelineLayout();
+        vkCmdPushConstants(commandBuffer, g_frameContext.uiPipelineLayout, VK_SHADER_STAGE_FRAGMENT_BIT,
+                           0, sizeof(m_saturation), &m_saturation);
         m_uiRenderer->render(ui::RenderContext{commandBuffer});
         g_frameContext = {};
     }
