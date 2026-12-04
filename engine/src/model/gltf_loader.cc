@@ -4,6 +4,7 @@
 #include "../../third_party/cgltf.h"
 #include "../../third_party/stb_image.h"
 
+#include <glm/gtc/quaternion.hpp>
 #include <glm/gtc/type_ptr.hpp>
 #include <glm/mat3x3.hpp>
 #include <glm/mat4x4.hpp>
@@ -13,6 +14,7 @@
 #include <cstring>
 #include <iostream>
 #include <map>
+#include <utility>
 
 namespace spear
 {
@@ -97,11 +99,92 @@ const cgltf_accessor* findAttribute(const cgltf_primitive& primitive, cgltf_attr
     return nullptr;
 }
 
+void decompose(const glm::mat4& matrix, glm::vec3& translation, glm::quat& rotation, glm::vec3& scale)
+{
+    translation = glm::vec3(matrix[3]);
+    glm::vec3 axes[3] = {glm::vec3(matrix[0]), glm::vec3(matrix[1]), glm::vec3(matrix[2])};
+    scale = glm::vec3(glm::length(axes[0]), glm::length(axes[1]), glm::length(axes[2]));
+    if (glm::determinant(glm::mat3(matrix)) < 0.0f)
+        scale.x = -scale.x;
+    glm::mat3 basis(1.0f);
+    for (int i = 0; i < 3; ++i)
+        if (scale[i] != 0.0f)
+            basis[i] = axes[i] / scale[i];
+    rotation = glm::normalize(glm::quat_cast(basis));
+}
+
+/// Appends node and its descendants, parents first.
+void appendSubtree(const cgltf_data* data, const cgltf_node* node, std::vector<int>& order)
+{
+    order.push_back(static_cast<int>(cgltf_node_index(data, node)));
+    for (cgltf_size i = 0; i < node->children_count; ++i)
+        appendSubtree(data, node->children[i], order);
+}
+
+animation::Clip readClip(const cgltf_data* data, const cgltf_animation& source, cgltf_size index)
+{
+    using animation::Channel;
+    animation::Clip clip;
+    clip.name = source.name ? source.name : "animation" + std::to_string(index);
+    for (cgltf_size c = 0; c < source.channels_count; ++c)
+    {
+        const auto& sourceChannel = source.channels[c];
+        if (!sourceChannel.target_node || !sourceChannel.sampler)
+            continue;
+        Channel channel;
+        channel.node = static_cast<int>(cgltf_node_index(data, sourceChannel.target_node));
+        int components = 3;
+        switch (sourceChannel.target_path)
+        {
+        case cgltf_animation_path_type_translation:
+            channel.path = Channel::Path::Translation;
+            break;
+        case cgltf_animation_path_type_rotation:
+            channel.path = Channel::Path::Rotation;
+            components = 4;
+            break;
+        case cgltf_animation_path_type_scale:
+            channel.path = Channel::Path::Scale;
+            break;
+        default:
+            // Morph target weights are not supported.
+            continue;
+        }
+        const auto& sampler = *sourceChannel.sampler;
+        switch (sampler.interpolation)
+        {
+        case cgltf_interpolation_type_step:
+            channel.interpolation = Channel::Interpolation::Step;
+            break;
+        case cgltf_interpolation_type_cubic_spline:
+            channel.interpolation = Channel::Interpolation::CubicSpline;
+            break;
+        default:
+            channel.interpolation = Channel::Interpolation::Linear;
+            break;
+        }
+        channel.times.resize(sampler.input->count);
+        for (cgltf_size k = 0; k < sampler.input->count; ++k)
+            cgltf_accessor_read_float(sampler.input, k, &channel.times[k], 1);
+        channel.values.resize(sampler.output->count, glm::vec4(0.0f));
+        for (cgltf_size k = 0; k < sampler.output->count; ++k)
+            cgltf_accessor_read_float(sampler.output, k, glm::value_ptr(channel.values[k]), components);
+        const size_t needed = channel.times.size() *
+                              (channel.interpolation == Channel::Interpolation::CubicSpline ? 3 : 1);
+        if (channel.times.empty() || channel.values.size() < needed)
+            continue;
+        clip.duration = std::max(clip.duration, channel.times.back());
+        clip.channels.push_back(std::move(channel));
+    }
+    return clip;
+}
+
 } // namespace
 
 bool GLTFLoader::load(const std::string& file_path, bool asset_path)
 {
     m_materials.clear();
+    m_skeleton = std::make_shared<animation::Skeleton>();
     const std::string path = asset_path ? getAssetPath(file_path) : file_path;
 
     cgltf_options options{};
@@ -177,15 +260,70 @@ bool GLTFLoader::load(const std::string& file_path, bool asset_path)
         return m_materials.back();
     };
 
+    // Skeleton: every node with its rest transform.
+    auto skeleton = std::make_shared<animation::Skeleton>();
+    skeleton->nodes.resize(data->nodes_count);
+    std::vector<glm::mat4> restWorld(data->nodes_count, glm::mat4(1.0f));
+    for (cgltf_size i = 0; i < data->nodes_count; ++i)
+    {
+        const cgltf_node& source = data->nodes[i];
+        auto& node = skeleton->nodes[i];
+        node.name = source.name ? source.name : "";
+        node.parent = source.parent ? static_cast<int>(cgltf_node_index(data, source.parent)) : -1;
+        float local[16];
+        cgltf_node_transform_local(&source, local);
+        decompose(glm::make_mat4(local), node.translation, node.rotation, node.scale);
+        float world[16];
+        cgltf_node_transform_world(&source, world);
+        restWorld[i] = glm::make_mat4(world);
+    }
+    for (cgltf_size i = 0; i < data->nodes_count; ++i)
+        if (!data->nodes[i].parent)
+            appendSubtree(data, &data->nodes[i], skeleton->order);
+
+    // Skinning palette entries are shared by every vertex bound to the same joint.
+    std::map<std::pair<const void*, size_t>, uint32_t> paletteIndices;
+    auto paletteEntry = [&](const void* owner, size_t index, int node, const glm::mat4& inverseBind)
+    {
+        const auto key = std::make_pair(owner, index);
+        auto found = paletteIndices.find(key);
+        if (found != paletteIndices.end())
+            return found->second;
+        const auto id = static_cast<uint32_t>(skeleton->joints.size());
+        skeleton->joints.push_back({node, inverseBind});
+        paletteIndices.emplace(key, id);
+        return id;
+    };
+
     bool skippedPrimitives = false;
     auto addMesh = [&](const cgltf_node* node)
     {
-        float world[16];
-        cgltf_node_transform_world(node, world);
-        const glm::mat4 model = glm::make_mat4(world);
-        const glm::mat3 normalMatrix = glm::transpose(glm::inverse(glm::mat3(model)));
+        const int nodeIndex = static_cast<int>(cgltf_node_index(data, node));
+        const cgltf_skin* skin = node->skin;
+
+        // Joints of this mesh in the skeleton's palette, and their rest-pose matrices.
+        std::vector<uint32_t> palette;
+        std::vector<glm::mat4> restSkin;
+        if (skin)
+        {
+            for (cgltf_size j = 0; j < skin->joints_count; ++j)
+            {
+                glm::mat4 inverseBind(1.0f);
+                if (skin->inverse_bind_matrices)
+                    cgltf_accessor_read_float(skin->inverse_bind_matrices, j, glm::value_ptr(inverseBind), 16);
+                const int joint = static_cast<int>(cgltf_node_index(data, skin->joints[j]));
+                palette.push_back(paletteEntry(skin, j, joint, inverseBind));
+                restSkin.push_back(restWorld[joint] * inverseBind);
+            }
+        }
+        else
+        {
+            // A rigid mesh moves with its node.
+            palette.push_back(paletteEntry(node, 0, nodeIndex, glm::mat4(1.0f)));
+            restSkin.push_back(restWorld[nodeIndex]);
+        }
         // A mirroring transform flips the winding, so swap two corners to keep faces counter-clockwise.
-        const bool mirrored = glm::determinant(glm::mat3(model)) < 0.0f;
+        const bool mirrored = glm::determinant(glm::mat3(restSkin.front())) < 0.0f;
 
         for (cgltf_size p = 0; p < node->mesh->primitives_count; ++p)
         {
@@ -198,6 +336,8 @@ bool GLTFLoader::load(const std::string& file_path, bool asset_path)
             }
             const auto* normals = findAttribute(primitive, cgltf_attribute_type_normal);
             const auto* uvs = findAttribute(primitive, cgltf_attribute_type_texcoord);
+            const auto* jointsAttribute = skin ? findAttribute(primitive, cgltf_attribute_type_joints) : nullptr;
+            const auto* weightsAttribute = skin ? findAttribute(primitive, cgltf_attribute_type_weights) : nullptr;
             const cgltf_size count = primitive.indices ? primitive.indices->count : positions->count;
 
             auto& vertices = materialFor(primitive.material).vertices;
@@ -209,15 +349,33 @@ bool GLTFLoader::load(const std::string& file_path, bool asset_path)
                     const cgltf_size index = primitive.indices ? cgltf_accessor_read_index(primitive.indices, i + c)
                                                                : i + c;
                     auto& v = corners[c];
-                    cgltf_accessor_read_float(positions, index, glm::value_ptr(v.position), 3);
-                    v.position = glm::vec3(model * glm::vec4(v.position, 1.0f));
+                    cgltf_accessor_read_float(positions, index, glm::value_ptr(v.bindPosition), 3);
                     if (uvs)
                         cgltf_accessor_read_float(uvs, index, glm::value_ptr(v.uv), 2);
                     if (normals)
+                        cgltf_accessor_read_float(normals, index, glm::value_ptr(v.bindNormal), 3);
+
+                    // Bind to the palette; joints outside the skin fall back to its first joint.
+                    glm::uvec4 local(0);
+                    glm::vec4 weights(1.0f, 0.0f, 0.0f, 0.0f);
+                    if (jointsAttribute && weightsAttribute)
                     {
-                        cgltf_accessor_read_float(normals, index, glm::value_ptr(v.normal), 3);
-                        v.normal = glm::normalize(normalMatrix * v.normal);
+                        cgltf_accessor_read_uint(jointsAttribute, index, glm::value_ptr(local), 4);
+                        cgltf_accessor_read_float(weightsAttribute, index, glm::value_ptr(weights), 4);
+                        const float sum = weights.x + weights.y + weights.z + weights.w;
+                        weights = sum > 0.0f ? weights / sum : glm::vec4(1.0f, 0.0f, 0.0f, 0.0f);
                     }
+                    glm::mat4 rest(0.0f);
+                    for (int k = 0; k < 4; ++k)
+                    {
+                        const uint32_t joint = local[k] < palette.size() ? local[k] : 0;
+                        v.joints[k] = palette[joint];
+                        v.weights[k] = weights[k];
+                        rest += restSkin[joint] * weights[k];
+                    }
+                    v.position = glm::vec3(rest * glm::vec4(v.bindPosition, 1.0f));
+                    if (normals)
+                        v.normal = glm::normalize(glm::transpose(glm::inverse(glm::mat3(rest))) * v.bindNormal);
                 }
                 if (mirrored)
                     std::swap(corners[1], corners[2]);
@@ -225,8 +383,14 @@ bool GLTFLoader::load(const std::string& file_path, bool asset_path)
                 {
                     const glm::vec3 flat = glm::normalize(glm::cross(corners[1].position - corners[0].position,
                                                                      corners[2].position - corners[0].position));
+                    const glm::vec3 bindFlat = glm::normalize(glm::cross(
+                            corners[1].bindPosition - corners[0].bindPosition,
+                            corners[2].bindPosition - corners[0].bindPosition));
                     for (auto& v : corners)
+                    {
                         v.normal = flat;
+                        v.bindNormal = mirrored ? -bindFlat : bindFlat;
+                    }
                 }
                 vertices.insert(vertices.end(), corners, corners + 3);
             }
@@ -253,6 +417,10 @@ bool GLTFLoader::load(const std::string& file_path, bool asset_path)
             if (!data->nodes[i].parent)
                 visit(visit, &data->nodes[i]);
     }
+
+    for (cgltf_size a = 0; a < data->animations_count; ++a)
+        skeleton->clips.push_back(readClip(data, data->animations[a], a));
+    m_skeleton = std::move(skeleton);
 
     if (skippedPrimitives)
         std::cerr << "GLTFLoader: " << path << " has non-triangle primitives, which are skipped" << std::endl;

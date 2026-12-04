@@ -16,6 +16,8 @@ GLTFModel::GLTFModel(const std::string& file_path, physics::bullet::ObjectData&&
     GLTFLoader loader;
     if (!loader.load(file_path))
         return;
+    if (loader.isAnimated())
+        m_animator = std::make_unique<animation::Animator>(loader.getSkeleton());
     for (const auto& material : loader.getMaterials())
         createMaterial(material);
     rendering::opengl::openglError("GLTFModel: initialize");
@@ -30,6 +32,23 @@ GLTFModel::~GLTFModel()
         glDeleteBuffers(1, &mat.vbo);
         glDeleteTextures(1, &mat.texture);
     }
+}
+
+void GLTFModel::updateAnimation(float delta_time)
+{
+    if (!m_animator)
+        return;
+    m_animator->update(delta_time);
+    if (m_animator->getPoseVersion() == m_skinnedVersion)
+        return;
+    m_skinnedVersion = m_animator->getPoseVersion();
+    for (auto& mat : m_materialData)
+    {
+        animation::skinVertices(mat.source, m_animator->getJointMatrices(), mat.skinned);
+        glBindBuffer(GL_ARRAY_BUFFER, mat.vbo);
+        glBufferSubData(GL_ARRAY_BUFFER, 0, mat.skinned.size() * sizeof(GLTFLoader::Vertex), mat.skinned.data());
+    }
+    glBindBuffer(GL_ARRAY_BUFFER, 0);
 }
 
 void GLTFModel::createMaterial(const GLTFLoader::Material& material)
@@ -49,7 +68,13 @@ void GLTFModel::createMaterial(const GLTFLoader::Material& material)
     glBindVertexArray(data.vao);
     glGenBuffers(1, &data.vbo);
     glBindBuffer(GL_ARRAY_BUFFER, data.vbo);
-    glBufferData(GL_ARRAY_BUFFER, material.vertices.size() * sizeof(Vertex), material.vertices.data(), GL_STATIC_DRAW);
+    glBufferData(GL_ARRAY_BUFFER, material.vertices.size() * sizeof(Vertex), material.vertices.data(),
+                 m_animator ? GL_DYNAMIC_DRAW : GL_STATIC_DRAW);
+    if (m_animator)
+    {
+        data.source = material.vertices;
+        data.skinned = material.vertices;
+    }
 
     constexpr GLsizei stride = sizeof(Vertex);
     glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, stride, (void*)offsetof(Vertex, position));
@@ -74,7 +99,7 @@ void GLTFModel::createMaterial(const GLTFLoader::Material& material)
                  image.pixels.data());
     glBindTexture(GL_TEXTURE_2D, 0);
 
-    m_materialData.push_back(data);
+    m_materialData.push_back(std::move(data));
 }
 
 void GLTFModel::render(Camera& camera)

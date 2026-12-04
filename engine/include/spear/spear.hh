@@ -1,6 +1,8 @@
 #ifndef SPEAR_SPEAR_HH
 #define SPEAR_SPEAR_HH
 
+#include <spear/animation/animator.hh>
+#include <spear/animation/skeleton.hh>
 #include <spear/audio/audio.hh>
 #include <spear/camera.hh>
 #include <spear/create_scene.hh>
@@ -9,6 +11,7 @@
 #include <spear/input.hh>
 #include <spear/material.hh>
 #include <spear/mesh.hh>
+#include <spear/model/gltf_loader.hh>
 #include <spear/model/obj_loader.hh>
 #include <spear/movement_controller.hh>
 #include <spear/scene.hh>
@@ -20,6 +23,7 @@
 // physics
 #include <spear/physics/bullet/object.hh>
 #include <spear/physics/bullet/object_data.hh>
+#include <spear/physics/bullet/raycast.hh>
 #include <spear/physics/bullet/world.hh>
 #include <spear/physics/constants.hh>
 #include <spear/physics/physics_object.hh>
