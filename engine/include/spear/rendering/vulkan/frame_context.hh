@@ -27,7 +27,11 @@ struct TransparentDraw
 struct FrameContext
 {
     VkCommandBuffer commandBuffer = VK_NULL_HANDLE;
+    /// Swapchain image being recorded. Per-frame resources written on the CPU are indexed by it.
+    uint32_t frameIndex = 0;
     bool shadowPass = false;
+    /// Set while drawing first-person view models: they skip world lighting and are drawn in a
+    /// thin depth slice in front of the scene (see viewModelDepth()).
     bool viewModel = false;
     glm::mat4 lightViewProjection{1.0f};
     VkPipeline shadowColorPipeline = VK_NULL_HANDLE;
@@ -55,6 +59,18 @@ struct FrameContext
 };
 
 extern FrameContext g_frameContext;
+
+/// Applied after the projection for view models. The camera's OpenGL style projection puts
+/// depths -1..1 into Vulkan's 0..1 range, clipping everything nearer than twice the near plane.
+/// This maps the whole -1..1 range into 0..0.02, so a view model is never clipped by the near
+/// plane and never sinks into walls the player stands close to.
+inline glm::mat4 viewModelDepth()
+{
+    glm::mat4 squash(1.0f);
+    squash[2][2] = 0.01f;
+    squash[3][2] = 0.01f;
+    return squash;
+}
 
 } // namespace spear::rendering::vulkan
 
