@@ -304,8 +304,8 @@ void Renderer::transitionShadowImages()
     vkFreeCommandBuffers(device, m_deviceManager.getCommandPool(), 1, &commandBuffer);
 }
 
-void Renderer::recordShadowPass(VkCommandBuffer commandBuffer, VkFramebuffer framebuffer, uint32_t size,
-                                const glm::mat4& lightViewProjection)
+void Renderer::recordShadowPass(VkCommandBuffer commandBuffer, uint32_t imageIndex, VkFramebuffer framebuffer,
+                                uint32_t size, const glm::mat4& lightViewProjection)
 {
     VkClearValue clear{};
     clear.depthStencil = {1.0f, 0};
@@ -324,6 +324,7 @@ void Renderer::recordShadowPass(VkCommandBuffer commandBuffer, VkFramebuffer fra
     vkCmdSetScissor(commandBuffer, 0, 1, &scissor);
 
     g_frameContext.commandBuffer = commandBuffer;
+    g_frameContext.frameIndex = imageIndex;
     g_frameContext.shadowPass = true;
     g_frameContext.lightViewProjection = lightViewProjection;
     g_frameContext.shadowColorPipeline = m_pipelineManager.getShadowColorPipeline();
@@ -392,10 +393,10 @@ void Renderer::recordLighting(VkCommandBuffer commandBuffer, uint32_t imageIndex
         return;
 
     if (lighting.sunShadow)
-        recordShadowPass(commandBuffer, frame.framebuffer, kShadowSize, lighting.uniform.sunViewProjection);
+        recordShadowPass(commandBuffer, imageIndex, frame.framebuffer, kShadowSize, lighting.uniform.sunViewProjection);
     for (const auto& point : lighting.pointShadows)
         for (uint32_t face = 0; face < 6; ++face)
-            recordShadowPass(commandBuffer, frame.pointShadows[point.slot].framebuffers[face],
+            recordShadowPass(commandBuffer, imageIndex, frame.pointShadows[point.slot].framebuffers[face],
                              kPointShadowSize, point.faces[face]);
 }
 

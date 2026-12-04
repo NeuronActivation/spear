@@ -209,6 +209,7 @@ void Renderer::drawFrame()
     if (m_camera && m_scene)
     {
         g_frameContext.commandBuffer = commandBuffer;
+        g_frameContext.frameIndex = imageIndex;
         g_frameContext.colorPipeline = m_pipelineManager.getPipeline();
         g_frameContext.colorPipelineLayout = m_pipelineManager.getPipelineLayout();
         g_frameContext.texturedPipeline = m_pipelineManager.getTexturedPipeline();

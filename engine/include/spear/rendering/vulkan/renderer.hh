@@ -141,8 +141,8 @@ private:
     /// Draws the frame's queued transparent materials back to front, after the opaque scene.
     void recordTransparentDraws(VkCommandBuffer commandBuffer, std::vector<TransparentDraw>& draws,
                                 VkDescriptorSet lightingSet);
-    void recordShadowPass(VkCommandBuffer commandBuffer, VkFramebuffer framebuffer, uint32_t size,
-                          const glm::mat4& lightViewProjection);
+    void recordShadowPass(VkCommandBuffer commandBuffer, uint32_t imageIndex, VkFramebuffer framebuffer,
+                          uint32_t size, const glm::mat4& lightViewProjection);
     struct PointShadow
     {
         VkImage image = VK_NULL_HANDLE;

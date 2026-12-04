@@ -1,10 +1,13 @@
 #ifndef SPEAR_GLTF_LOADER_HH
 #define SPEAR_GLTF_LOADER_HH
 
+#include <spear/animation/skeleton.hh>
+
 #include <glm/vec2.hpp>
 #include <glm/vec3.hpp>
 #include <glm/vec4.hpp>
 
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -15,14 +18,26 @@ namespace spear
 ///
 /// The default scene is flattened: node transforms are applied to the vertices, and the
 /// triangles are grouped by material so each group can be drawn with one texture.
+///
+/// The node hierarchy, skins and animations are kept in a Skeleton. Every vertex is bound to
+/// up to four skeleton joints: skinned meshes use their skin, other meshes follow their node.
+/// Posing the skeleton (see animation::Animator) moves the vertices with animation::skinVertices.
 class GLTFLoader
 {
 public:
     struct Vertex
     {
+        /// Model space, in the rest pose.
         glm::vec3 position;
         glm::vec2 uv;
         glm::vec3 normal;
+
+        /// Skeleton joint indices and their weights, which sum to one.
+        glm::uvec4 joints{0};
+        glm::vec4 weights{1.0f, 0.0f, 0.0f, 0.0f};
+        /// Position and normal the joint matrices apply to.
+        glm::vec3 bindPosition{0.0f};
+        glm::vec3 bindNormal{0.0f};
     };
 
     /// RGBA8 pixels, first row at the top of the image (the glTF UV origin).
@@ -64,8 +79,20 @@ public:
         return m_materials;
     }
 
+    const std::shared_ptr<animation::Skeleton>& getSkeleton() const
+    {
+        return m_skeleton;
+    }
+
+    /// True if the file has animations.
+    bool isAnimated() const
+    {
+        return m_skeleton && !m_skeleton->clips.empty();
+    }
+
 private:
     std::vector<Material> m_materials;
+    std::shared_ptr<animation::Skeleton> m_skeleton;
 };
 
 } // namespace spear

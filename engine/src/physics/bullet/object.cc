@@ -29,6 +29,8 @@ Object::Object(ObjectData&& object_data)
     // Rigid body.
     btRigidBody::btRigidBodyConstructionInfo rbInfo(object_data.getMass(), m_motionState.get(), m_collisionShape.get(), localInertia);
     m_rigidBody = std::make_unique<btRigidBody>(rbInfo);
+    // Lets raycasts find the object that owns a body.
+    m_rigidBody->setUserPointer(this);
     // Render-only objects do not need to participate in a physics world.
     if (m_dynamicsWorld)
         m_dynamicsWorld->addRigidBody(m_rigidBody.get());
@@ -47,6 +49,8 @@ Object::Object(Object&& other)
       m_rigidBody(std::move(other.m_rigidBody))
 {
     other.m_dynamicsWorld = nullptr;
+    if (m_rigidBody)
+        m_rigidBody->setUserPointer(this);
 }
 
 Object& Object::operator=(Object&& other)
@@ -59,6 +63,8 @@ Object& Object::operator=(Object&& other)
         m_collisionShape = std::move(other.m_collisionShape);
         m_motionState = std::move(other.m_motionState);
         m_rigidBody = std::move(other.m_rigidBody);
+        if (m_rigidBody)
+            m_rigidBody->setUserPointer(this);
     }
     return *this;
 }
