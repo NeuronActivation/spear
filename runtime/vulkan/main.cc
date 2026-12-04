@@ -66,11 +66,6 @@ int main()
     // clang-format off
     auto scene_objects = spear::Scene::Container{
         niilo_cube,
-        std::make_shared<spear::rendering::vulkan::Sprite3D>(
-            device, physDevice,
-            niilo,
-            descriptorPool, descriptorSetLayout,
-            spear::physics::bullet::ObjectData(shared_bullet_world, 0.0f, glm::vec3(-1.5f, 0.0f, 0.0f), default_size)),
         std::make_shared<spear::rendering::vulkan::OBJModel>(
             device, physDevice,
             renderer.getCommandPool(), renderer.getGraphicsQueue(),
