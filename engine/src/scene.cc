@@ -51,7 +51,9 @@ void Scene::addObject(std::shared_ptr<GameObject> game_object)
 
 void Scene::emplaceObjects(Scene::Container game_objects)
 {
-    m_gameObjects.insert(m_gameObjects.begin(), game_objects.end(), game_objects.end());
+    m_gameObjects.insert(m_gameObjects.end(),
+                         std::make_move_iterator(game_objects.begin()),
+                         std::make_move_iterator(game_objects.end()));
 }
 
 void Scene::setObjects(Scene::Container game_objects)
