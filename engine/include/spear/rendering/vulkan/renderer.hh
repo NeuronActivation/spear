@@ -53,6 +53,7 @@ public:
     void initializeUIPipeline(VkDescriptorSetLayout descriptorSetLayout);
 
     void setUIRenderer(ui::vulkan::UIRenderer* uiRenderer);
+    void setSaturation(float saturation);
     /// Moves the sun along its default day orbit. Same as setting getLights().getSun().direction.
     void setSunTime(float seconds)
     {
@@ -112,6 +113,7 @@ private:
 
     uint32_t m_currentFrame = 0;
     uint32_t m_framesInFlight = 2;
+    float m_saturation = 1.0f;
     bool m_framebufferResized = false;
 
     Camera* m_camera = nullptr;

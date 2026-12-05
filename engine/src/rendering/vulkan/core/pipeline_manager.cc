@@ -398,8 +398,9 @@ void PipelineManager::initializeUI(VkDevice device,
     pipelineLayoutInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
     pipelineLayoutInfo.setLayoutCount = 1;
     pipelineLayoutInfo.pSetLayouts = &descriptorSetLayout;
-    pipelineLayoutInfo.pushConstantRangeCount = 0;
-    pipelineLayoutInfo.pPushConstantRanges = nullptr;
+    const VkPushConstantRange saturation{VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(float)};
+    pipelineLayoutInfo.pushConstantRangeCount = 1;
+    pipelineLayoutInfo.pPushConstantRanges = &saturation;
 
     if (vkCreatePipelineLayout(device, &pipelineLayoutInfo, nullptr, &m_uiPipelineLayout) != VK_SUCCESS)
         throw std::runtime_error("Failed to create UI pipeline layout!");

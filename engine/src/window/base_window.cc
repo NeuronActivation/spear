@@ -95,18 +95,18 @@ bool SDLCALL BaseWindow::cursorLockEventWatch(void* userdata, SDL_Event* event)
     const SDL_WindowID id = SDL_GetWindowID(window->m_window);
     switch (event->type)
     {
-    case SDL_EVENT_MOUSE_MOTION:
-        if (event->motion.windowID == id)
-            window->recenterCursor();
-        break;
-    case SDL_EVENT_WINDOW_MOVED:
-    case SDL_EVENT_WINDOW_RESIZED:
-    case SDL_EVENT_WINDOW_FOCUS_GAINED:
-        if (event->window.windowID == id)
-            window->recenterCursor();
-        break;
-    default:
-        break;
+        case SDL_EVENT_MOUSE_MOTION:
+            if (event->motion.windowID == id)
+                window->recenterCursor();
+            break;
+        case SDL_EVENT_WINDOW_MOVED:
+        case SDL_EVENT_WINDOW_RESIZED:
+        case SDL_EVENT_WINDOW_FOCUS_GAINED:
+            if (event->window.windowID == id)
+                window->recenterCursor();
+            break;
+        default:
+            break;
     }
     return true;
 }

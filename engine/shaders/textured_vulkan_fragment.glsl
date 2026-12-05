@@ -19,9 +19,6 @@ void main()
     vec4 base = texture(texSampler, fragUV);
     if (base.a < pc.viewModel.y)
         discard;
-    if (pc.viewModel.x > 0.5) {
-        outColor = base;
-        return;
-    }
-    outColor = vec4(base.rgb * spearLighting(), base.a);
+    vec3 color = pc.viewModel.x > 0.5 ? base.rgb : base.rgb * spearLighting();
+    outColor = vec4(spearSceneSaturation(color), base.a);
 }

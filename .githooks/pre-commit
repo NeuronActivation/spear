@@ -1,0 +1,20 @@
+#!/usr/bin/env sh
+set -e
+
+if ! command -v clang-format >/dev/null 2>&1; then
+    exit 0
+fi
+
+git diff --cached --name-only --diff-filter=ACM -z |
+    while IFS= read -r -d '' file; do
+        case "$file" in
+        *.c | *.h | *.cpp | *.hpp | *.cc | *.hh | *.cxx | *.hxx | *.cu | *.cuh | *.inl | *.ipp)
+            if [ -f "$file" ]; then
+                clang-format -i --style=file "$file"
+                git add "$file"
+            fi
+            ;;
+        esac
+    done
+
+exit 0

@@ -28,9 +28,18 @@ public:
     ~Cube();
 
     void render(Camera& camera) override;
-    void setEmissive(bool value) { m_emissive = value; }
-    void setCastsShadow(bool value) { m_castsShadow = value; }
-    bool castsShadow() const { return m_castsShadow; }
+    void setEmissive(bool value)
+    {
+        m_emissive = value;
+    }
+    void setCastsShadow(bool value)
+    {
+        m_castsShadow = value;
+    }
+    bool castsShadow() const
+    {
+        return m_castsShadow;
+    }
 
     static std::unique_ptr<Cube> create(VkDevice device,
                                         VkPhysicalDevice physDevice,

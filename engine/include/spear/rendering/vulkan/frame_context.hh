@@ -1,9 +1,9 @@
 #ifndef SPEAR_RENDERING_VULKAN_FRAME_CONTEXT_HH
 #define SPEAR_RENDERING_VULKAN_FRAME_CONTEXT_HH
 
-#include <vulkan/vulkan.h>
 #include <glm/mat4x4.hpp>
 #include <glm/vec4.hpp>
+#include <vulkan/vulkan.h>
 
 #include <vector>
 

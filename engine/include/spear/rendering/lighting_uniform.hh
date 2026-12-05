@@ -35,7 +35,7 @@ struct LightingUniform
     glm::vec4 sunColor{0.0f};       // rgb color, a intensity
     glm::vec4 ambient{0.0f};        // rgb
     glm::vec4 cameraPosition{0.0f}; // xyz
-    glm::vec4 viewport{0.0f};       // xy framebuffer size
+    glm::vec4 viewport{0.0f};       // xy framebuffer size, z Vulkan scene saturation
     glm::ivec4 counts{0};           // x point light count
     glm::vec4 shadowParams{0.0f};   // x point shadow near plane, y sun shadow texel size
     std::array<GpuPointLight, LightManager::maxPointLights> pointLights{};
