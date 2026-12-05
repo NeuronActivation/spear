@@ -18,6 +18,7 @@ find_package(Vulkan REQUIRED)
 find_package(Bullet REQUIRED)
 find_package(glslang REQUIRED)
 find_package(SPIRV-Tools REQUIRED)
+find_package(glm REQUIRED)
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(SHADERC REQUIRED shaderc_combined)
 
@@ -52,4 +53,5 @@ target_link_libraries(spear
     PRIVATE ${SHADERC_LIBRARIES}
     PRIVATE glslang
     PRIVATE SPIRV-Tools SPIRV-Tools-opt
+    PUBLIC glm::glm
 )

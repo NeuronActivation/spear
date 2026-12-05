@@ -5,22 +5,22 @@ namespace spear
 
 void SceneManager::loadScene(const std::string& name)
 {
-    for (auto& scene : m_scenes)
+    for (std::size_t i = 0; i < m_scenes.size(); ++i)
     {
-        if (scene.getName() == name)
+        if (m_scenes[i].getName() == name)
         {
-            m_currentScene = &scene;
+            m_currentScene = i;
         }
     }
 }
 
 void SceneManager::loadScene(uint64_t id)
 {
-    for (auto& scene : m_scenes)
+    for (std::size_t i = 0; i < m_scenes.size(); ++i)
     {
-        if (scene.getId() == id)
+        if (m_scenes[i].getId() == id)
         {
-            m_currentScene = &scene;
+            m_currentScene = i;
         }
     }
 }
