@@ -1,6 +1,7 @@
 #ifndef SPEAR_RENDERING_VULKAN_UI_MENU_LIST_HH
 #define SPEAR_RENDERING_VULKAN_UI_MENU_LIST_HH
 
+#include <spear/rendering/vulkan/ui/quad_2d.hh>
 #include <spear/rendering/vulkan/ui/text.hh>
 #include <spear/ui/base_menu_list.hh>
 
@@ -49,6 +50,8 @@ private:
     float m_textScale;
 
     std::vector<std::unique_ptr<Text>> m_texts;
+    // Drawn behind the selected item.
+    std::unique_ptr<Quad2D> m_selectionBar;
 };
 
 } // namespace spear::ui::vulkan
