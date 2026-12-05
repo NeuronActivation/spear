@@ -76,8 +76,14 @@ Sprite3D::~Sprite3D()
 
 void Sprite3D::render(Camera& camera)
 {
+    if (g_frameContext.shadowPass && !m_castsShadow)
+        return;
     VkCommandBuffer cmd = g_frameContext.commandBuffer;
-    VkPipeline pipeline = g_frameContext.shadowPass ? g_frameContext.shadowTexturedPipeline : g_frameContext.texturedPipeline;
+    VkPipeline pipeline = g_frameContext.texturedPipeline;
+    if (g_frameContext.shadowPass)
+        pipeline = g_frameContext.shadowTexturedPipeline;
+    else if (m_doubleSided)
+        pipeline = g_frameContext.texturedDoubleSidedPipeline;
     VkPipelineLayout layout = g_frameContext.shadowPass ? g_frameContext.shadowPipelineLayout : g_frameContext.texturedPipelineLayout;
     if (cmd == VK_NULL_HANDLE || pipeline == VK_NULL_HANDLE || layout == VK_NULL_HANDLE)
         return;
@@ -101,9 +107,10 @@ void Sprite3D::render(Camera& camera)
                        0, sizeof(glm::mat4), &mvp);
     if (!g_frameContext.shadowPass)
     {
-        const glm::vec4 viewModel(0.0f);
+        // x: unlit, y: alpha cutoff (see textured_vulkan_fragment.glsl).
+        const glm::vec4 params(m_unlit ? 1.0f : 0.0f, m_alphaCutoff, 0.0f, 0.0f);
         vkCmdPushConstants(cmd, layout, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT,
-                           sizeof(glm::mat4), sizeof(glm::vec4), &viewModel);
+                           sizeof(glm::mat4), sizeof(glm::vec4), &params);
     }
     vkCmdDraw(cmd, m_vertexCount, 1, 0, 0);
 }
