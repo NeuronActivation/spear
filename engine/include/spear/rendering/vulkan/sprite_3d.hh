@@ -38,6 +38,26 @@ public:
 
     void render(Camera& camera) override;
 
+    /// Fragments with texture alpha below cutoff are discarded. 0 (the default) keeps every fragment.
+    void setAlphaCutoff(float cutoff)
+    {
+        m_alphaCutoff = cutoff;
+    }
+    /// Unlit sprites show their texture as is, ignoring scene lighting (sparks, flashes).
+    void setUnlit(bool unlit)
+    {
+        m_unlit = unlit;
+    }
+    /// Double sided sprites are visible from behind too.
+    void setDoubleSided(bool double_sided)
+    {
+        m_doubleSided = double_sided;
+    }
+    void setCastsShadow(bool casts_shadow)
+    {
+        m_castsShadow = casts_shadow;
+    }
+
 private:
     struct Vertex
     {
@@ -58,6 +78,11 @@ private:
     VkDeviceMemory m_vertexMemory = VK_NULL_HANDLE;
     uint32_t m_vertexCount = 0;
     VkDescriptorSet m_descriptorSet = VK_NULL_HANDLE;
+
+    float m_alphaCutoff = 0.0f;
+    bool m_unlit = false;
+    bool m_doubleSided = false;
+    bool m_castsShadow = true;
 };
 
 } // namespace spear::rendering::vulkan

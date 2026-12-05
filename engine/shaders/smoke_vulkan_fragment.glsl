@@ -112,5 +112,5 @@ void main()
     }
 
     // Premultiplied alpha.
-    outColor = vec4(fragColor.rgb * light * alpha, alpha);
+    outColor = vec4(spearSceneSaturation(fragColor.rgb * light) * alpha, alpha);
 }
