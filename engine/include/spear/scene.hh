@@ -30,7 +30,7 @@ public:
     /// Move assignment operator.
     Scene& operator=(Scene&& other) noexcept;
 
-    Scene(const Scene&& other) = delete;
+    Scene(const Scene& other) = delete;
 
     Scene& operator=(const Scene& other) = delete;
 

@@ -1,6 +1,5 @@
 #include "spear/transform.hh"
 #include <spear/physics/bullet/object.hh>
-#include <spear/physics/constants.hh>
 
 #include <iostream>
 
@@ -89,12 +88,10 @@ void Object::applyGravity()
 {
     if (m_rigidBody && !m_rigidBody->isStaticObject())
     {
-        auto gravity = Constants::getGravity();
-        btVector3 currentGravity = btVector3(gravity.x, gravity.y, gravity.z);
-        m_rigidBody->applyCentralForce(currentGravity);
-
+        // The dynamics world already applies its gravity to the body each step, so only
+        // sync the render transform to the simulated (absolute) position.
         btVector3 position = getPosition();
-        Transform::translate(glm::vec3(position.x(), position.y(), position.z()));
+        Transform::setPosition(glm::vec3(position.x(), position.y(), position.z()));
     }
 }
 

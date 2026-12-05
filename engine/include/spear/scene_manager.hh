@@ -3,6 +3,8 @@
 
 #include <spear/scene.hh>
 
+#include <optional>
+
 namespace spear
 {
 
@@ -27,13 +29,14 @@ public:
     void createScenes(std::vector<Scene>&& scenes)
     {
         m_scenes = std::move(scenes);
+        m_currentScene.reset();
     }
 
     bool removeObject(const std::string& name);
 
     Scene* getCurrentScene()
     {
-        return m_currentScene;
+        return m_currentScene ? &m_scenes[*m_currentScene] : nullptr;
     }
 
     Scene* getSceneById(uint64_t id)
@@ -47,7 +50,8 @@ public:
     }
 
 private:
-    Scene* m_currentScene = nullptr;
+    /// Index into m_scenes; a pointer would dangle when m_scenes reallocates.
+    std::optional<std::size_t> m_currentScene;
     std::vector<Scene> m_scenes;
 };
 
