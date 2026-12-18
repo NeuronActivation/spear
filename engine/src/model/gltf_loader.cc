@@ -136,32 +136,32 @@ animation::Clip readClip(const cgltf_data* data, const cgltf_animation& source, 
         int components = 3;
         switch (sourceChannel.target_path)
         {
-        case cgltf_animation_path_type_translation:
-            channel.path = Channel::Path::Translation;
-            break;
-        case cgltf_animation_path_type_rotation:
-            channel.path = Channel::Path::Rotation;
-            components = 4;
-            break;
-        case cgltf_animation_path_type_scale:
-            channel.path = Channel::Path::Scale;
-            break;
-        default:
-            // Morph target weights are not supported.
-            continue;
+            case cgltf_animation_path_type_translation:
+                channel.path = Channel::Path::Translation;
+                break;
+            case cgltf_animation_path_type_rotation:
+                channel.path = Channel::Path::Rotation;
+                components = 4;
+                break;
+            case cgltf_animation_path_type_scale:
+                channel.path = Channel::Path::Scale;
+                break;
+            default:
+                // Morph target weights are not supported.
+                continue;
         }
         const auto& sampler = *sourceChannel.sampler;
         switch (sampler.interpolation)
         {
-        case cgltf_interpolation_type_step:
-            channel.interpolation = Channel::Interpolation::Step;
-            break;
-        case cgltf_interpolation_type_cubic_spline:
-            channel.interpolation = Channel::Interpolation::CubicSpline;
-            break;
-        default:
-            channel.interpolation = Channel::Interpolation::Linear;
-            break;
+            case cgltf_interpolation_type_step:
+                channel.interpolation = Channel::Interpolation::Step;
+                break;
+            case cgltf_interpolation_type_cubic_spline:
+                channel.interpolation = Channel::Interpolation::CubicSpline;
+                break;
+            default:
+                channel.interpolation = Channel::Interpolation::Linear;
+                break;
         }
         channel.times.resize(sampler.input->count);
         for (cgltf_size k = 0; k < sampler.input->count; ++k)
