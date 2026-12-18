@@ -114,7 +114,6 @@ int main()
 ## Development
 
 - **Formatting**: code follows [`.clang-format`](../.clang-format). CI fails on unformatted `*.cc`/`*.hh` files, so run `clang-format -i` on changed files before committing.
-- **API docs**: run `doxygen Doxyfile` from `engine/`. The HTML is written to `docs/html/`, which is git-ignored.
 - **Naming**: headers use `.hh`, sources `.cc`, members `m_camelCase`, and namespaces follow the directory layout (for example `spear::rendering::vulkan`).
 
 ## License
