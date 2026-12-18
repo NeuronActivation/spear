@@ -43,7 +43,7 @@ flake.nix          Nix development shell with every dependency
 
 ## Dependencies
 
-- A C++20 compiler and CMake ≥ 3.27 (Ninja recommended)
+- A C++20 compiler and CMake ≥ 3.27
 - SDL3, SDL3_image, SDL3_ttf, SDL3_mixer
 - Vulkan headers and loader, shaderc, glslang, SPIRV-Tools
 - OpenGL and GLEW
