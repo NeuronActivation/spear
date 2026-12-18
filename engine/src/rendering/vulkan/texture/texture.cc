@@ -27,6 +27,7 @@ Texture::Texture(Texture&& other)
       m_descriptorSet(other.m_descriptorSet)
 {
     other.m_image = VK_NULL_HANDLE;
+    other.m_imageMemory = VK_NULL_HANDLE;
     other.m_imageView = VK_NULL_HANDLE;
     other.m_sampler = VK_NULL_HANDLE;
     other.m_descriptorSet = VK_NULL_HANDLE;
@@ -36,6 +37,8 @@ Texture& Texture::operator=(Texture&& other)
 {
     if (this != &other)
     {
+        // Release the resources this texture owned before taking over the other's.
+        cleanup();
         BaseTexture::operator=(std::move(other));
         m_device = other.m_device;
         m_image = other.m_image;
@@ -45,6 +48,7 @@ Texture& Texture::operator=(Texture&& other)
         m_descriptorSet = other.m_descriptorSet;
 
         other.m_image = VK_NULL_HANDLE;
+        other.m_imageMemory = VK_NULL_HANDLE;
         other.m_imageView = VK_NULL_HANDLE;
         other.m_sampler = VK_NULL_HANDLE;
         other.m_descriptorSet = VK_NULL_HANDLE;
