@@ -69,8 +69,7 @@ void Cube::render(Camera& camera)
 
     vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
 
-    glm::mat4 mvp = (g_frameContext.shadowPass ? g_frameContext.lightViewProjection :
-                    camera.getProjectionMatrix() * camera.getViewMatrix()) * Transform::getModel();
+    glm::mat4 mvp = (g_frameContext.shadowPass ? g_frameContext.lightViewProjection : camera.getProjectionMatrix() * camera.getViewMatrix()) * Transform::getModel();
     if (!g_frameContext.shadowPass)
         vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, layout, 0, 1,
                                 &g_frameContext.sunDescriptorSet, 0, nullptr);

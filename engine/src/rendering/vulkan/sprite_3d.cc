@@ -96,8 +96,7 @@ void Sprite3D::render(Camera& camera)
                                 &g_frameContext.sunDescriptorSet, 0, nullptr);
     }
 
-    glm::mat4 mvp = (g_frameContext.shadowPass ? g_frameContext.lightViewProjection :
-                    camera.getProjectionMatrix() * camera.getViewMatrix()) * Transform::getModel();
+    glm::mat4 mvp = (g_frameContext.shadowPass ? g_frameContext.lightViewProjection : camera.getProjectionMatrix() * camera.getViewMatrix()) * Transform::getModel();
 
     VkBuffer buffers[] = {m_vertexBuffer};
     VkDeviceSize offsets[] = {0};

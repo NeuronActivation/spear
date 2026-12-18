@@ -1,8 +1,8 @@
 #ifndef SPEAR_EVENT_HANDLER_HH
 #define SPEAR_EVENT_HANDLER_HH
 
-#include <spear/movement_controller.hh>
 #include <spear/input.hh>
+#include <spear/movement_controller.hh>
 
 #include <SDL3/SDL_events.h>
 
